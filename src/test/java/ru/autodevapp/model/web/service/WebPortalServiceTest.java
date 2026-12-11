@@ -13,6 +13,7 @@ import ru.autodevapp.model.web.WebDashboardData;
 import ru.autodevapp.model.web.repository.WebPortalRepository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,28 +29,31 @@ class WebPortalServiceTest {
     WebPortalRepository repository;
 
     @Test
-    void buildsDashboardCountsAndLimitsRecentLists() {
+    void buildsDashboardFromAggregateAndRecentQueries() {
         List<DevelopmentTask> tasks = List.of(
                 task("T1", TaskStatus.COMPLETED),
                 task("T2", TaskStatus.IN_PROGRESS),
                 task("T3", TaskStatus.PLANNED),
-                task("T4", TaskStatus.FAILED),
-                task("T5", TaskStatus.COMPLETED),
-                task("T6", TaskStatus.PLANNED));
+                task("T4", TaskStatus.PLANNED),
+                task("T5", TaskStatus.COMPLETED));
         List<ScrumBoardItem> scrumItems = List.of(
-                scrum("S1"), scrum("S2"), scrum("S3"),
-                scrum("S4"), scrum("S5"), scrum("S6"));
-        when(repository.findTasks(null, null)).thenReturn(tasks);
-        when(repository.findScrumItems(null)).thenReturn(scrumItems);
+                scrum("S1"), scrum("S2"), scrum("S3"), scrum("S4"), scrum("S5"));
+        when(repository.countTasksByStatus()).thenReturn(Map.of(
+                TaskStatus.PLANNED, 3L,
+                TaskStatus.IN_PROGRESS, 1L,
+                TaskStatus.COMPLETED, 2L));
+        when(repository.findRecentTasks(5)).thenReturn(tasks);
+        when(repository.countScrumItems()).thenReturn(6L);
+        when(repository.findRecentScrumItems(5)).thenReturn(scrumItems);
 
         WebDashboardData dashboard = new WebPortalService(repository).loadDashboard();
 
         assertThat(dashboard.totalTasks()).isEqualTo(6);
-        assertThat(dashboard.countsByStatus()).containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
-                TaskStatus.PLANNED, 2L,
+        assertThat(dashboard.countsByStatus()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                TaskStatus.PLANNED, 3L,
                 TaskStatus.IN_PROGRESS, 1L,
                 TaskStatus.COMPLETED, 2L,
-                TaskStatus.FAILED, 1L));
+                TaskStatus.FAILED, 0L));
         assertThat(dashboard.recentTasks()).extracting(DevelopmentTask::getTitle)
                 .containsExactly("T1", "T2", "T3", "T4", "T5");
         assertThat(dashboard.scrumCount()).isEqualTo(6);
