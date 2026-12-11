@@ -87,8 +87,10 @@ public class DevelopmentTaskController {
     public TaskResponse updateResult(
             @PathVariable Long taskId,
             @Valid @RequestBody UpdateTaskResultRequest request) {
-        return mapper.toResponse(service.updateResult(
-                taskId, request.status(), request.resultDescription()));
+        DevelopmentTask task = request.hasResultDescription()
+                ? service.updateResult(taskId, request.getStatus(), request.getResultDescription())
+                : service.updateStatus(taskId, request.getStatus());
+        return mapper.toResponse(task);
     }
 
     @DeleteMapping("/{taskId}")

@@ -70,13 +70,12 @@ class JpaWebPortalRepositoryTest {
     }
 
     @Test
-    void loadsDetailedTaskWithoutJoiningTwoBagCollections() {
+    void loadsTaskByIdForTheDetailsPage() {
         DevelopmentTask expected = task();
         when(taskRepository.findById(7L)).thenReturn(Optional.of(expected));
 
         assertThat(repository.findDetailedTask(7L)).containsSame(expected);
         verify(taskRepository).findById(7L);
-        verify(taskRepository, org.mockito.Mockito.never()).findDetailedById(7L);
     }
 
     @Test

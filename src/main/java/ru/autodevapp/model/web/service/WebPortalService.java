@@ -1,6 +1,7 @@
 package ru.autodevapp.model.web.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.autodevapp.exception.ResourceNotFoundException;
 import ru.autodevapp.model.entity.DevelopmentTask;
@@ -27,21 +28,20 @@ public class WebPortalService {
         this.repository = repository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public WebDashboardData loadDashboard() {
-        List<DevelopmentTask> tasks = repository.findTasks(null, null);
-        List<ScrumBoardItem> scrumItems = repository.findScrumItems(null);
         Map<TaskStatus, Long> counts = new EnumMap<>(TaskStatus.class);
         for (TaskStatus status : TaskStatus.values()) {
             counts.put(status, 0L);
         }
-        tasks.forEach(task -> counts.compute(task.getStatus(), (status, count) -> count + 1));
+        counts.putAll(repository.countTasksByStatus());
+        long totalTasks = counts.values().stream().mapToLong(Long::longValue).sum();
         return new WebDashboardData(
-                tasks.size(),
+                totalTasks,
                 counts,
-                tasks.stream().limit(RECENT_ITEM_LIMIT).toList(),
-                scrumItems.size(),
-                scrumItems.stream().limit(RECENT_ITEM_LIMIT).toList());
+                repository.findRecentTasks(RECENT_ITEM_LIMIT),
+                repository.countScrumItems(),
+                repository.findRecentScrumItems(RECENT_ITEM_LIMIT));
     }
 
     @Transactional(readOnly = true)

@@ -30,7 +30,7 @@ public class DevelopmentTaskService {
     @Transactional(readOnly = true)
     public DevelopmentTask findById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Задача " + id + " не найдена"));
+                .orElseThrow(() -> taskNotFound(id));
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +60,7 @@ public class DevelopmentTaskService {
     public DevelopmentTask update(Long id, String title, String specification, String module,
                                   TaskStatus status, String resultDescription) {
         validateResult(status, resultDescription);
-        DevelopmentTask task = findById(id);
+        DevelopmentTask task = findForUpdate(id);
         task.update(title, specification, module, status, resultDescription);
         return task;
     }
@@ -68,7 +68,16 @@ public class DevelopmentTaskService {
     @Transactional
     public DevelopmentTask updateResult(Long id, TaskStatus status, String resultDescription) {
         validateResult(status, resultDescription);
-        DevelopmentTask task = findById(id);
+        DevelopmentTask task = findForUpdate(id);
+        task.updateResult(status, resultDescription);
+        return task;
+    }
+
+    @Transactional
+    public DevelopmentTask updateStatus(Long id, TaskStatus status) {
+        DevelopmentTask task = findForUpdate(id);
+        String resultDescription = task.getResultDescription();
+        validateResult(status, resultDescription);
         task.updateResult(status, resultDescription);
         return task;
     }
@@ -77,6 +86,15 @@ public class DevelopmentTaskService {
     public void delete(Long id) {
         DevelopmentTask task = findById(id);
         repository.delete(task);
+    }
+
+    private DevelopmentTask findForUpdate(Long id) {
+        return repository.findForUpdateById(id)
+                .orElseThrow(() -> taskNotFound(id));
+    }
+
+    private ResourceNotFoundException taskNotFound(Long id) {
+        return new ResourceNotFoundException("Задача " + id + " не найдена");
     }
 
     private void validateResult(TaskStatus status, String resultDescription) {
